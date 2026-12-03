@@ -25,6 +25,7 @@ import { ImageMosaic } from "@/components/shop/image-mosaic";
 import { PackshotStage } from "@/components/shop/packshot-stage";
 import { imageSize } from "@/components/shop/product-media";
 import { RelatedPosts } from "@/components/shop/related-posts";
+import { ToothpasteGuide, toothpasteFaqs } from "@/components/shop/toothpaste-guide";
 import {
   absoluteUrl,
   arrivals,
@@ -80,14 +81,15 @@ function shopLink(c: Collection) {
 /** Guides always shown first on a collection, in order: the main buying guides for that category. */
 const PINNED_POSTS: Record<string, string[]> = {
   haircare: ["best-shampoo-for-dry-hair", "best-shampoo-for-dry-scalp", "rosemary-shampoo-benefits"],
+  "oral-care": ["best-flavoured-toothpaste-for-kids", "best-toothpaste-for-kids-uk-parents-can-actually-rely-on", "toothpaste-multipack-uk"],
 };
 
 function collectionPosts(category: string): Post[] {
   const all = category === "latest" ? getAllPosts() : postsInCategory(category);
   const pinned = (PINNED_POSTS[category] ?? [])
-    .map((slug) => all.find((p) => p.slug === slug))
+    .map((slug) => getAllPosts().find((p) => p.slug === slug))
     .filter((p): p is Post => Boolean(p));
-  const base = [...pinned, ...all.filter((p) => !pinned.includes(p))];
+  const base = [...pinned, ...all.filter((p) => !pinned.some((x) => x.slug === p.slug))];
   const picked = base.slice(0, 3);
   if (picked.length < 3) {
     for (const p of featuredPosts(8)) {
@@ -133,6 +135,19 @@ export default async function CollectionPage(props: PageProps<"/collections/[slu
             mainEntity: itemListJsonLd(list, `${c.title} from ${site.name}`),
           },
           breadcrumbJsonLd(crumbs),
+          ...(c.slug === "toothpaste"
+            ? [
+                {
+                  "@context": "https://schema.org",
+                  "@type": "FAQPage",
+                  mainEntity: toothpasteFaqs.map((f) => ({
+                    "@type": "Question",
+                    name: f.question,
+                    acceptedAnswer: { "@type": "Answer", text: f.answer },
+                  })),
+                },
+              ]
+            : []),
         ]}
       />
 
@@ -302,6 +317,8 @@ export default async function CollectionPage(props: PageProps<"/collections/[slu
           </div>
         </section>
       )}
+
+      {c.slug === "toothpaste" && <ToothpasteGuide />}
 
       {/* Mood */}
       <ImageMosaic eyebrow={c.eyebrow} title={art.moodTitle} body={art.moodBody} pics={art.mosaic} className="bg-cream">
