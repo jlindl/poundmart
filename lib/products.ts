@@ -1008,9 +1008,9 @@ export const collections: Collection[] = [
     headline: "Flavoured toothpaste that makes *brushing* the best bit.",
     description:
       "Nice Smile whitening fluoride toothpaste in six fruity and sweet flavours. Vegan, cruelty-free, enamel-safe and loved by kids and grown-ups alike.",
-    seoTitle: "Flavoured Toothpaste Bundles for Kids & Adults",
+    seoTitle: "Flavoured Toothpaste UK | Nice Smile Multipacks",
     seoDescription:
-      "Shop Nice Smile flavoured fluoride toothpaste: Watermelon, Grape, Peach, Berry, Gummy and Candy. Vegan, enamel-safe multi-packs sold on Amazon by PoundMart.",
+      "Fruity flavoured fluoride toothpaste for kids and adults: Watermelon, Grape, Peach, Berry, Gummy and Candy. Vegan, enamel-safe Nice Smile packs on Amazon.",
     accent: "#FF5468",
     image: "/products/B0G318R9JG/g1.jpg",
     amazonPage: "toothpaste",

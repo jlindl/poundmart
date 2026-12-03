@@ -30,4 +30,15 @@ export const retiredPosts: Record<string, string> = {
   "are-solid-toiletries-better-for-the-environment": "plastic-free-bathroom-swaps",
   "is-buying-toiletries-in-bulk-worth-it-for-students": "are-multipacks-cheaper",
   "how-to-make-toiletries-last-longer-and-spend-less": "how-to-save-money-on-toiletries",
+  // December 2026 clean-up: second round, plus the toothpaste cluster.
+  "habits-that-make-dry-hair-worse": "best-shampoo-for-dry-hair",
+  "how-to-stop-frizz-in-humid-weather": "how-to-stop-frizzy-hair",
+  "how-to-use-argan-oil-conditioner-for-curly-and-afro-hair": "argan-oil-conditioner-benefits",
+  "leave-in-conditioner-benefits-for-kids-tangly-hair": "what-is-leave-in-conditioner",
+  "money-mistakes-in-the-toiletries-aisle-every-student-makes": "how-to-save-money-on-toiletries",
+  "monthly-toiletries-shopping-list-for-travellers-who-fly-often": "travel-toiletries-checklist",
+  "2-in-1-shampoo-bar-benefits-for-travellers-explained": "shampoo-bar-vs-liquid-shampoo",
+  "toothpaste-for-kids-who-hate-mint": "best-flavoured-toothpaste-for-kids",
+  "is-whitening-toothpaste-safe-for-kids": "best-toothpaste-for-kids-uk-parents-can-actually-rely-on",
+  "how-to-brush-a-toddlers-teeth-without-a-nightly-battle": "how-to-get-kids-to-brush-their-teeth",
 };
