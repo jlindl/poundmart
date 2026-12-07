@@ -81,21 +81,21 @@ export function HomeHero({ data }: { data: HeroData }) {
           <SplitHeading
             as="h1"
             immediate
-            delay={0.15}
-            stagger={0.07}
+            delay={0.1}
+            stagger={0.05}
             text="Everyday essentials, *bundled* for less."
             className="type-display mt-7 text-[clamp(3rem,7.4vw,6.75rem)] text-ink"
             accentClassName="text-ink-soft"
           />
 
-          <Enter delay={0.55}>
+          <Enter solid>
             <p className="mt-7 max-w-[46ch] text-lg leading-relaxed text-ink-soft sm:text-xl">
               Flavoured Nice Smile toothpaste, XHC haircare and everyday essentials, packed into multi-packs that cost less per tube, bottle and bar. Sold by
               PoundMart, dispatched by Amazon.
             </p>
           </Enter>
 
-          <Enter delay={0.68}>
+          <Enter delay={0.42}>
             <div className="mt-9 flex flex-col gap-3 sm:flex-row sm:items-center">
               <Magnetic className="w-full sm:w-auto">
                 <AmazonButton href={data.storeHref} placement="home-hero" size="xl" className="w-full sm:w-auto">
@@ -108,7 +108,7 @@ export function HomeHero({ data }: { data: HeroData }) {
             </div>
           </Enter>
 
-          <Enter delay={0.8}>
+          <Enter delay={0.54}>
             <ul className="mt-9 flex flex-wrap items-center gap-x-6 gap-y-3 text-sm text-ink">
               <li className="flex items-center gap-2.5">
                 <Stars rating={data.rating} size={16} />
@@ -244,17 +244,12 @@ export function HomeHero({ data }: { data: HeroData }) {
   );
 }
 
-/** Mount-time entrance for hero copy (the hero is above the fold, so no in-view trigger). */
-function Enter({ children, delay = 0 }: { children: ReactNode; delay?: number }) {
-  const reduce = useReducedMotion();
+/** Entrance for hero copy. Plain CSS (`.hero-enter` in globals.css), so the copy shows at first paint without waiting for JavaScript. */
+function Enter({ children, delay = 0, solid = false }: { children: ReactNode; delay?: number; solid?: boolean }) {
   return (
-    <motion.div
-      initial={reduce ? { opacity: 0 } : { opacity: 0, y: 24 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.9, ease: EASE, delay }}
-    >
+    <div className={solid ? "hero-slide" : "hero-enter"} style={{ animationDelay: `${delay}s` }}>
       {children}
-    </motion.div>
+    </div>
   );
 }
 

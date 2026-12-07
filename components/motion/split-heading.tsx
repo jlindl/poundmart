@@ -13,7 +13,7 @@ type Props = {
   accentClassName?: string;
   delay?: number;
   stagger?: number;
-  /** Animate on mount (hero) instead of when scrolled into view. */
+  /** Animate at first paint (hero) instead of when scrolled into view. */
   immediate?: boolean;
 };
 
@@ -39,8 +39,32 @@ export function SplitHeading({ text, as = "h2", className, accentClassName, dela
     show: { y: "0%", rotate: 0, opacity: 1, transition: { duration: 1, ease: EASE } },
   };
 
+  // Above the fold: a CSS entrance (`.hero-word` in globals.css) that starts at first paint, not after JavaScript loads.
+  if (immediate) {
+    const Plain = as;
+    let n = 0;
+    return (
+      <Plain className={cn(className)} aria-label={plain}>
+        {words.map((w, i) =>
+          w.space ? (
+            <span key={i}> </span>
+          ) : (
+            <span key={i} aria-hidden className="mb-[-0.12em] inline-block overflow-hidden pb-[0.12em] align-bottom">
+              <span
+                style={{ animationDelay: `${(delay + n++ * stagger).toFixed(2)}s` }}
+                className={cn("hero-word inline-block", w.accent && cn("accent-serif pr-[0.06em]", accentClassName))}
+              >
+                {w.word}
+              </span>
+            </span>
+          ),
+        )}
+      </Plain>
+    );
+  }
+
   const Tag = motion[as];
-  const trigger = immediate ? { animate: "show" } : { whileInView: "show", viewport: { once: true, amount: 0.4 } };
+  const trigger = { whileInView: "show", viewport: { once: true, amount: 0.4 } } as const;
 
   return (
     <Tag className={cn(className)} aria-label={plain} initial="hidden" variants={container} {...trigger}>
