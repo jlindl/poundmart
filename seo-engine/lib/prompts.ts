@@ -8,9 +8,12 @@ import type { ExistingPost, LinkTarget } from "./site";
 import { isLinkable, postPath } from "./site";
 import type { Topic } from "./topics";
 import { templateVars } from "./topics";
-import { fill } from "./text";
+import { fill, span } from "./text";
 
 const { article, site } = config;
+const { format } = article;
+const tableCount = span(format.table.min, format.table.max);
+const manyTables = Number(format.table.max) > 1;
 
 const LANGUAGE = {
   "en-GB": "UK English spelling and usage throughout (organise, colour, enquiry, quote, mobile, postcode).",
@@ -21,8 +24,8 @@ const bullets = (lines: readonly string[]) => lines.map((l) => `- ${l}`).join("\
 
 const componentRule = site.format === "mdx" && site.ctaComponent
   ? `- Optional: the component <${site.ctaComponent} /> on its own line, at most once, somewhere in the middle of the article, to invite readers to get in touch. Do not use any other component or HTML tag.
-- Never use curly braces, angle brackets (apart from <${site.ctaComponent} />), images, tables, code blocks, HTML comments, or import/export statements.`
-  : `- Never use HTML tags, components, curly braces, angle brackets, images, tables, code blocks or HTML comments.`;
+- Never use curly braces, angle brackets (apart from <${site.ctaComponent} />), images, code blocks, HTML comments, or import/export statements.`
+  : `- Never use HTML tags, components, curly braces, angle brackets, images, code blocks or HTML comments.`;
 
 export const SYSTEM_PROMPT = `You write articles for the blog of ${site.name}, published at ${site.url}.
 
@@ -39,7 +42,7 @@ ${site.readers}
 - Write like an experienced practitioner explaining how things actually work, with concrete examples of real situations the reader would recognise.
 - ${LANGUAGE}
 - Use single quotation marks for quotes and quoted phrases ('like this'). Never type a straight double quotation mark in any field: it ends the field early and the rest of the article is lost.
-- Short paragraphs. Vary sentence length. Address the reader as "you".
+- Short paragraphs, rarely more than about 90 words. Vary sentence length. Address the reader as "you".
 - Mention ${site.name} where it genuinely helps the reader, not in every section. The article must be useful even to someone who never gets in touch.${site.voice.length ? `\n${bullets(site.voice)}` : ""}
 </voice>
 
@@ -60,15 +63,22 @@ The body is ${site.format === "mdx" ? "MDX" : "Markdown"} rendered by the site. 
 - "## " headings for main sections and "### " for sub-sections. Never use "# " (the page already shows the title).
 - Bulleted lists ("- ") and numbered lists ("1. ").
 - **bold** for occasional emphasis.
+- One markdown table (see Structure). Every line starts and ends with "|", and the second line is the divider, for example "| --- | --- | --- |". Plain text in the cells: no links, lists or line breaks.
 - Links written as [descriptive anchor text](/path), using ONLY root-relative paths from the link list provided. No external links, no full URLs, no made-up paths.
 ${componentRule}
 
-Structure:
-- Open with one or two paragraphs (no heading before them). The first paragraph must contain the target keyword exactly as written.
-- At least ${article.minH2} "## " sections before the FAQ. At least one "## " heading must contain the target keyword exactly as written.
+Structure. People ask AI assistants and search engines the question this article answers, and those systems quote short passages that make sense on their own. Write every part so it can be quoted that way:
+- Open with two or three paragraphs (no heading before them). The first sentence answers the question in the title directly, and names the condition, rule or choice the answer turns on. No scene-setting before the answer. The first paragraph is at most ${format.introMaxWords} words and must contain the target keyword exactly as written. The second paragraph gives the main exception or the thing that changes the answer. The last says what the article covers.
+- At least ${article.minH2} "## " sections before the FAQ; eight to ten is usual. At least ${format.minQuestionH2} of them are worded as the question a reader would type, ending in a question mark (for example "## Are multipacks always cheaper per item?"). The rest are plain descriptive labels. At least one "## " heading must contain the target keyword exactly as written.
+- Start every section with its answer in one or two sentences, then explain. Each section must make sense if it is the only part someone reads: name the subject again instead of leaning on "it", "this" or "as mentioned above".
+- Include ${tableCount} markdown table${manyTables ? "s" : ""} that compare${manyTables ? "" : "s"} situations or options side by side: ${format.table.minColumns} to ${format.table.maxColumns} columns and ${format.table.minRows} to ${format.table.maxRows} rows under the header (for example: situation, what usually happens, what to check). Short cells. A table restates points the article explains; it is never a place for a figure, price or claim you could not make in a sentence.
+- Include one numbered checklist of at least ${format.checklistMinSteps} steps the reader can work through, under its own "## " heading. Each step starts with a verb.
+- Use short bulleted lists where there are three or more parallel points.
+- Give a concrete, general example in most sections (a recognisable situation, never a named person or a story presented as real).
+- Explain any jargon in brackets the first time it appears.
 - Include at least one natural, contextual link to ${site.contactPath} in the body (for example where you mention getting in touch or getting a quote). The page adds its own contact box at the end, so do not finish with a generic sign-off.
 - Include at least ${article.minInternalLinks} links to other pages from the link list (other blog posts or site pages), each placed where it genuinely helps the reader.
-- End with a "## ${article.faq.heading}" section containing ${article.faq.minQuestions} to ${article.faq.maxQuestions} questions, each as a "### " heading ending in a question mark, followed by a short answer paragraph. This must be the last section.
+- End with a "## ${article.faq.heading}" section containing ${article.faq.minQuestions} to ${article.faq.maxQuestions} questions, each as a "### " heading ending in a question mark, followed by one answer paragraph of ${article.faq.answerWords.min} to ${article.faq.answerWords.max} words. Word each question the way a person would ask it, and make each answer complete without the rest of the article: start with the answer, then the condition it depends on. Ask things the sections above did not already use as a heading. This must be the last section.
 </format>
 
 <fields>
@@ -84,9 +94,13 @@ Structure:
 Check the draft against this list and fix anything that fails:
 - body word count is within the range given (count it; aim for the target, not the upper limit)
 - target keyword in the title, the first paragraph, a "## " heading and the meta description
+- the first sentence is the direct answer, and the first paragraph is at most ${format.introMaxWords} words
+- at least ${article.minH2} "## " sections before the FAQ, at least ${format.minQuestionH2} of them ending in a question mark
+- ${tableCount} table${manyTables ? "s" : ""} with a divider row, ${format.table.minRows} to ${format.table.maxRows} data rows, and the same number of cells in every row
+- one numbered checklist of at least ${format.checklistMinSteps} steps
 - title at most ${article.title.maxLength} characters; meta description ${article.metaDescription.min} to ${article.metaDescription.max} characters
 - at least one link to ${site.contactPath} in the body, plus at least ${article.minInternalLinks} other links from the link list
-- FAQ is the last section, with ${article.faq.minQuestions} to ${article.faq.maxQuestions} "### " questions
+- FAQ is the last section, with ${article.faq.minQuestions} to ${article.faq.maxQuestions} "### " questions, each answer ${article.faq.answerWords.min} to ${article.faq.answerWords.max} words
 - no long dashes, no " - " dashes, no banned phrases, no facts about ${site.name} beyond <about_business>
 </before_you_answer>`;
 

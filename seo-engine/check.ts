@@ -67,6 +67,8 @@ async function main() {
         takenSlugs: new Set(others.map((p) => p.slug)),
         validPaths: validPaths([...all, ...checkedSlugs]),
         sections: listedSections(),
+        // Posts from before the citable format are held to their own limits; gaps show as notes.
+        legacy: (data.date instanceof Date ? data.date.toISOString().slice(0, 10) : String(data.date ?? "")) < config.article.format.since,
       },
     );
 
@@ -74,9 +76,10 @@ async function main() {
     console.log(
       `${result.pass ? "PASS" : "FAIL"}  ${path.relative(config.paths.root, file)}  ` +
         `(${s.words} words, meta ${s.metaLength}, ${s.internalLinks.length} internal links, ` +
-        `${s.faqQuestions} FAQs, max similarity ${s.maxBodySimilarity ? s.maxBodySimilarity.score.toFixed(2) : "n/a"})`,
+        `${s.faqQuestions} FAQs, ${s.questionHeadings} question headings, ${s.tables} table(s), ${s.checklistSteps}-step checklist, max similarity ${s.maxBodySimilarity ? s.maxBodySimilarity.score.toFixed(2) : "n/a"})`,
     );
     for (const f of result.failures) console.log(`  - ${f}`);
+    for (const n of result.notes) console.log(`  note (older post, not in the citable format): ${n}`);
     if (!result.pass) failed++;
   }
   process.exit(failed ? 1 : 0);
