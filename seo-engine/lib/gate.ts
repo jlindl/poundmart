@@ -6,7 +6,7 @@
 import { config } from "../config";
 import type { Article } from "./claude";
 import type { ExistingPost } from "./site";
-import { contentTokens, countWords, escapeRegExp, jaccard, normalise, plainText, shingles } from "./text";
+import { contentTokens, countWords, escapeRegExp, jaccard, normalise, plainText, shingles, span } from "./text";
 
 /** The parts of a topic the gate needs. Any `Topic` fits; so does a hand-written post. */
 export type GateTopic =
@@ -22,17 +22,27 @@ export type GateContext = {
   validPaths: Set<string>;
   /** Section links from the link list ("/#services"), each counted as a separate link. */
   sections?: Set<string>;
+  /**
+   * A post written before the citable format (config.article.format.since). It is held to the
+   * limits it was written to, and its format gaps are reported in `notes` instead of failing it.
+   */
+  legacy?: boolean;
 };
 
 export type GateResult = {
   pass: boolean;
   failures: string[];
+  /** Format gaps on a legacy post: worth fixing when the post is next edited, but not failures. */
+  notes: string[];
   stats: {
     words: number;
     metaLength: number;
     internalLinks: string[];
     contactLinks: number;
     faqQuestions: number;
+    questionHeadings: number;
+    tables: number;
+    checklistSteps: number;
     maxBodySimilarity: { slug: string; score: number } | null;
   };
 };
@@ -107,6 +117,85 @@ function blocks(body: string): string[] {
   return body.split(/\n\s*\n/).map((b) => b.trim()).filter(Boolean);
 }
 
+const TABLE_ROW = /^\s*\|.*\|\s*$/;
+const TABLE_DIVIDER = /^\s*\|(\s*:?-{3,}:?\s*\|)+\s*$/;
+const tableCells = (line: string) => line.trim().replace(/^\||\|$/g, "").split("|").length;
+
+/** Each markdown table in the body, as its lines (header, divider, rows). */
+function tables(body: string): string[][] {
+  const out: string[][] = [];
+  let current: string[] = [];
+  for (const line of [...body.split(/\r?\n/), ""]) {
+    if (TABLE_ROW.test(line)) current.push(line);
+    else if (current.length) {
+      out.push(current);
+      current = [];
+    }
+  }
+  return out;
+}
+
+/** Steps in the longest numbered list. Blank lines and indented continuation lines don't end a list. */
+function longestNumberedList(body: string): number {
+  let best = 0;
+  let run = 0;
+  for (const line of body.split(/\r?\n/)) {
+    if (/^\d+\.\s+\S/.test(line)) best = Math.max(best, ++run);
+    else if (line.trim() && !/^\s{2,}\S/.test(line)) run = 0;
+  }
+  return best;
+}
+
+/**
+ * The citable post format: a short direct answer first, question headings, one comparison
+ * table, one numbered checklist and FAQ answers that stand on their own. These are the parts
+ * of a page AI assistants lift and cite.
+ */
+function checkFormat(body: string, firstParagraph: string, sectionH2s: string[], faqText: string | null) {
+  const f = config.article.format;
+  const problems: string[] = [];
+
+  const introWords = countWords(firstParagraph);
+  if (introWords > f.introMaxWords) {
+    problems.push(`the first paragraph is ${introWords} words; keep it to ${f.introMaxWords} or fewer, and make its first sentence the direct answer to the question in the title.`);
+  }
+
+  const questionHeadings = sectionH2s.filter((h) => h.trim().endsWith("?")).length;
+  if (questionHeadings < f.minQuestionH2) {
+    problems.push(`${questionHeadings} "## " heading(s) are worded as a question; at least ${f.minQuestionH2} (before the FAQ) must be a question a reader would type, ending in a question mark.`);
+  }
+
+  const found = tables(body);
+  if (found.length < f.table.min || found.length > f.table.max) {
+    problems.push(`body has ${found.length} table(s); it needs ${span(f.table.min, f.table.max)} markdown table(s) comparing options or situations.`);
+  }
+  for (const t of found) {
+    const columns = tableCells(t[0]);
+    const rows = t.length - 2;
+    if (t.length < 3 || !TABLE_DIVIDER.test(t[1])) {
+      problems.push('a table is malformed: it needs a header row, then a divider row such as "| --- | --- | --- |", then the data rows, every line starting and ending with "|".');
+      continue;
+    }
+    if (columns < f.table.minColumns || columns > f.table.maxColumns) problems.push(`a table has ${columns} columns; use ${f.table.minColumns} to ${f.table.maxColumns}.`);
+    if (rows < f.table.minRows || rows > f.table.maxRows) problems.push(`a table has ${rows} data rows; use ${f.table.minRows} to ${f.table.maxRows}.`);
+    if (t.some((line) => tableCells(line) !== columns)) problems.push("every row of a table must have the same number of cells as its header.");
+  }
+
+  const checklistSteps = longestNumberedList(body);
+  if (checklistSteps < f.checklistMinSteps) {
+    problems.push(`the longest numbered list has ${checklistSteps} step(s); include one numbered checklist ("1. ") of at least ${f.checklistMinSteps} steps the reader can work through.`);
+  }
+
+  if (faqText !== null) {
+    const { min, max } = config.article.faq.answerWords;
+    const answers = faqText.split(/^###\s.*$/m).slice(1).map(countWords);
+    const off = answers.filter((w) => w < min || w > max);
+    if (off.length) problems.push(`${off.length} FAQ answer(s) are outside ${min} to ${max} words (they are ${off.join(", ")}). Each answer must make sense read on its own, without the rest of the article.`);
+  }
+
+  return { problems, questionHeadings, tables: found.length, checklistSteps };
+}
+
 /** Checks that the body is plain markdown plus the one allowed component, then that it compiles. */
 async function checkMarkup(body: string): Promise<string[]> {
   const failures: string[] = [];
@@ -119,7 +208,6 @@ async function checkMarkup(body: string): Promise<string[]> {
   if (ALLOWED_COMPONENT && (body.match(ALLOWED_COMPONENT) ?? []).length > 1) failures.push(`body uses <${COMPONENT} /> more than once. Use it at most once.`);
   if (/^```/m.test(body)) failures.push("body contains a code block. Remove it.");
   if (/!\[[^\]]*\]\(/.test(body)) failures.push("body contains an image. Remove it.");
-  if (/^\s*\|.*\|\s*$/m.test(body)) failures.push("body contains a table. Use a list instead.");
   if (failures.length === 0 && site.format === "mdx") {
     try {
       // Loaded lazily so plain-Markdown sites don't need the MDX compiler installed.
@@ -134,8 +222,20 @@ async function checkMarkup(body: string): Promise<string[]> {
 
 export async function runGate(a: Article, topic: GateTopic, ctx: GateContext): Promise<GateResult> {
   const failures: string[] = [];
-  const range = topic.type === "location" ? config.article.location : config.article.service;
-  const rules = config.article;
+  const legacy = ctx.legacy === true;
+  const article = config.article;
+  const old = article.legacy;
+  // Legacy posts keep the minimum length, section count and FAQ size they were written to.
+  const rules = legacy
+    ? {
+        ...article,
+        location: { ...article.location, minWords: old.locationMinWords },
+        service: { ...article.service, minWords: old.serviceMinWords },
+        minH2: old.minH2,
+        faq: { ...article.faq, minQuestions: old.faqMinQuestions },
+      }
+    : article;
+  const range = topic.type === "location" ? rules.location : rules.service;
 
   // Dashes and banned phrases, everywhere.
   failures.push(...findForbiddenText(textFields(a)));
@@ -200,12 +300,14 @@ export async function runGate(a: Article, topic: GateTopic, ctx: GateContext): P
     failures.push(`body needs at least ${rules.minH2} "## " sections before the FAQ.`);
   }
   let faqQuestions = 0;
+  let faqSection: string | null = null;
   if (faqIndex === -1) {
     failures.push(`body must end with a "## ${rules.faq.heading}" section.`);
   } else if (faqIndex !== h2s.length - 1) {
     failures.push(`the "## ${rules.faq.heading}" section must be the last section.`);
   } else {
     const faqText = a.body.slice(a.body.lastIndexOf(h2s[faqIndex]));
+    faqSection = faqText;
     const questions = faqText.split("\n").filter((l) => /^###\s/.test(l));
     faqQuestions = questions.length;
     if (faqQuestions < rules.faq.minQuestions || faqQuestions > rules.faq.maxQuestions) {
@@ -213,6 +315,11 @@ export async function runGate(a: Article, topic: GateTopic, ctx: GateContext): P
     }
     if (questions.some((q) => !q.trim().endsWith("?"))) failures.push("every FAQ question heading must end with a question mark.");
   }
+
+  // The citable format. Legacy posts get its gaps as notes.
+  const format = checkFormat(a.body, firstParagraph, h2s.filter((_, i) => i !== faqIndex), faqSection);
+  const notes = legacy ? format.problems : [];
+  if (!legacy) failures.push(...format.problems);
 
   // Links.
   const internal = new Set<string>();
@@ -278,6 +385,17 @@ export async function runGate(a: Article, topic: GateTopic, ctx: GateContext): P
   return {
     pass: failures.length === 0,
     failures,
-    stats: { words, metaLength, internalLinks: [...internal], contactLinks, faqQuestions, maxBodySimilarity },
+    notes,
+    stats: {
+      words,
+      metaLength,
+      internalLinks: [...internal],
+      contactLinks,
+      faqQuestions,
+      questionHeadings: format.questionHeadings,
+      tables: format.tables,
+      checklistSteps: format.checklistSteps,
+      maxBodySimilarity,
+    },
   };
 }

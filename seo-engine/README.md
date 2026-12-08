@@ -23,7 +23,8 @@ Every post goes through code-based checks before it's saved, and every one links
 1. **Pick a topic** from `data/`, skipping anything in the ledger or too close to an existing post.
 2. **Generate** with Claude as structured output: title, slug, meta description, excerpt, target keyword and body. The prompt carries the business facts from `site.config.ts`, the rules, the local notes and the list of pages that exist.
 3. **Check.** The post is rejected if any of these fail:
-   - word count out of range (location 900 to 1,400, service 1,200 to 1,800)
+   - word count out of range (location 1,300 to 1,900, service 1,800 to 2,600)
+   - not in the post format below: first paragraph over 70 words, fewer than 6 `##` sections or fewer than 2 worded as questions, no comparison table (or a malformed one), no numbered checklist of 5 or more steps, an FAQ answer outside 30 to 110 words
    - an em dash, or a spaced hyphen or double hyphen used as a dash
    - a banned phrase, including unverified claims like "our customers" or "in our experience"
    - title over 70 characters, meta description not 140 to 160 characters
@@ -31,11 +32,24 @@ Every post goes through code-based checks before it's saved, and every one links
    - no in-body link to the contact page, fewer than 2 other internal links, or a link to a page that doesn't exist
    - any external link
    - duplicate slug or title, or a body too similar to an existing post
-   - FAQ section missing, or not 3 to 5 questions
+   - FAQ section missing, or not 5 to 6 questions
    - location posts: the town named fewer than 3 times, or fewer than 2 nearby towns named
    - anything that isn't plain Markdown (or MDX that doesn't compile)
-4. **Retry once** with the failure list. A post that fails twice is skipped, recorded as failed and reported in a GitHub issue; a topic that fails twice is retired. API problems (bad key, no credit) stop the run without counting against the topic.
+4. **Retry** with the failure list, up to twice. A post that still fails is skipped, recorded as failed and reported in a GitHub issue; a topic that fails twice is retired. API problems (bad key, no credit) stop the run without counting against the topic.
 5. **Save** the post to the blog folder and record the topic in the ledger.
+
+## Post format
+
+Every post is written so that AI assistants (ChatGPT, Perplexity, Google AI Overviews) and search engines can quote a passage from it without the rest of the page:
+
+- The first sentence answers the question in the title. The first paragraph is the short answer, the second the main exception, the third what the post covers.
+- Eight to ten `##` sections. At least two are worded as the question a person would type. Every section opens with its answer and makes sense read alone.
+- One comparison table (situation, what usually happens, what to check) and one numbered checklist.
+- Five or six FAQs at the end, each answer complete in itself. The site turns these into FAQ schema.
+
+The numbers live in `config.ts` under `article.format`. The table and checklist restate what the post explains: they are never a place for a figure the rules would not allow in a sentence.
+
+Posts dated before `article.format.since` were written to the older, shorter shape. `npm run seo:check` still passes them against the old minimums (`article.legacy`) and lists what they are missing as notes, so they can be brought into the format when next edited.
 
 ## Publishing
 

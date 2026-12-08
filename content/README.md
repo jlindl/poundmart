@@ -54,6 +54,24 @@ Components you can use (and nothing else, no `import`/`export`):
 
 MDX gotchas: escape a literal `<` as `&lt;` and `{` as `\{` in prose.
 
+## Post format (citable posts)
+
+New posts, and older posts when they are next edited, follow the shape AI assistants
+and search engines quote from. `npm run seo:check` checks it (see `seo-engine/README.md`,
+"Post format"); `npm run check:posts` allows it and does not cap tables or FAQs.
+
+- The first sentence answers the question in the title. First paragraph 70 words or fewer.
+- At least six `##` sections before the FAQ, at least two worded as the question a
+  reader would type. Each section opens with its answer and makes sense read alone.
+- One or two comparison tables (2 to 4 columns, 3 to 8 rows) and one numbered checklist
+  of five or more steps.
+- "Frequently asked questions" last, with five or six `###` questions, each answer
+  30 to 110 words and complete on its own.
+- Set `updated` when an older post is brought into the format.
+
+A table or checklist only restates what the post already says. It is never a place for
+a price, statistic or health claim that could not be made in a sentence (see Facts).
+
 ## Linking rules (SEO)
 
 Every post must include:

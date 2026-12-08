@@ -86,7 +86,12 @@ export function countWords(mdx: string): number {
     .replace(/```[\s\S]*?```/g, " ")
     .replace(/<[^>]+>/g, " ")
     .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
-    .replace(/[#>*_`~-]/g, " ")
+    .replace(/[#>*_`~|-]/g, " ")
     .split(/\s+/)
     .filter(Boolean).length;
+}
+
+/** "2" when both ends match, otherwise "1 to 2". */
+export function span(min: number, max: number): string {
+  return min === max ? `${min}` : `${min} to ${max}`;
 }

@@ -131,19 +131,40 @@ export const config = {
   },
 
   /** Retries after a failed quality gate. */
-  maxRetries: 1,
+  maxRetries: 2,
 
   article: {
-    location: { minWords: 900, maxWords: 1400 },
-    service: { minWords: 1200, maxWords: 1800 },
+    location: { minWords: 1300, maxWords: 1900 },
+    service: { minWords: 1800, maxWords: 2600 },
     title: { maxLength: 70 },
     metaDescription: { min: 140, max: 160 },
     excerpt: { max: 220 },
     slug: { maxLength: 70 },
     /** Links to other pages besides the contact link (blog posts or site pages). */
     minInternalLinks: 2,
-    minH2: 3,
-    faq: { heading: "Frequently asked questions", minQuestions: 3, maxQuestions: 5 },
+    minH2: 6,
+    faq: { heading: "Frequently asked questions", minQuestions: 5, maxQuestions: 6, answerWords: { min: 30, max: 110 } },
+    /**
+     * The citable post format (README, "Post format"): the shape AI assistants
+     * quote from. Checked by the gate on every post dated on or after `since`.
+     */
+    format: {
+      since: "2026-12-08",
+      /** The first paragraph is the direct answer, so it has to be short. */
+      introMaxWords: 70,
+      /** "## " headings (not counting the FAQ) worded as a question a reader would type. */
+      minQuestionH2: 2,
+      /** Comparison tables: how many, and their size. */
+      table: { min: 1, max: 2, minRows: 3, maxRows: 8, minColumns: 2, maxColumns: 4 },
+      /** One numbered checklist with at least this many steps. */
+      checklistMinSteps: 5,
+    },
+    /**
+     * Minimums that posts dated before `format.since` were written to. `seo:check` holds them
+     * to these (and to today's maximums), so an older post passes before and after it is
+     * brought into the format.
+     */
+    legacy: { locationMinWords: 900, serviceMinWords: 1200, minH2: 3, faqMinQuestions: 3 },
     /** External links can't be verified at generation time, so they're off by default. */
     allowExternalLinks: false,
     /** Location posts must mention at least this many nearby towns from locations.json. */
