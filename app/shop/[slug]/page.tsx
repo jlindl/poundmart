@@ -47,7 +47,7 @@ export async function generateMetadata(props: PageProps<"/shop/[slug]">): Promis
   const url = `/shop/${product.slug}`;
   return {
     title: seoTitle(product.seoName ?? product.name),
-    description: seoDescription(product.summary),
+    description: metaDescription(product.summary),
     keywords: product.keywords,
     alternates: { canonical: url },
     openGraph: {
@@ -59,6 +59,21 @@ export async function generateMetadata(props: PageProps<"/shop/[slug]">): Promis
     },
     twitter: { card: "summary_large_image", title: `${product.name} | ${site.name}`, description: product.summary, images: [image] },
   };
+}
+
+/**
+ * Some product summaries are only 100 to 120 characters, which leaves Google a
+ * thin snippet. Add the verified selling facts when they fit within 160.
+ */
+const SELLING_FACTS = " Sold by PoundMart and dispatched by Amazon, with 30-day returns.";
+function metaDescription(summary: string) {
+  const t = seoDescription(summary);
+  if (t.length < 130 && !/dispatched by amazon/i.test(t)) {
+    if (t.length + SELLING_FACTS.length <= 160) return t + SELLING_FACTS;
+    const short = " Sold by PoundMart, dispatched by Amazon.";
+    if (t.length + short.length <= 160) return t + short;
+  }
+  return t;
 }
 
 function flavourLabel(p: Product) {

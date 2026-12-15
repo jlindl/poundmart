@@ -48,7 +48,7 @@ export function getFaqGroups(): FaqGroup[] {
           id: "who-dispatches",
           question: "Who sends out my order?",
           answer: [
-            "Your order is sold by PoundMart and dispatched by Amazon. We package and quality-check every bundle before it goes to Amazon, and Amazon dispatches it to you.",
+            "Your order is sold by PoundMart and dispatched by Amazon. We package and quality-check every bundle before it goes to Amazon, and Amazon dispatches it to you. Our guide explains [what dispatched by Amazon means](/blog/dispatched-by-amazon-vs-fulfilled-by-amazon-explained).",
           ],
         },
         {

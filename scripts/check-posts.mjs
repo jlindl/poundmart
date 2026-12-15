@@ -26,6 +26,10 @@ const STATIC_ROUTES = ["/", "/shop", "/blog", "/about", "/faq"];
 const productSlugs = [...fs.readFileSync(path.join(ROOT, "lib", "products.ts"), "utf8").matchAll(/^\s{4}slug: "([^"]+)"/gm)].map((m) => m[1]);
 const blogCats = ["oral-care", "haircare", "smart-saving", "family-home"];
 const existingPosts = fs.existsSync(BLOG) ? fs.readdirSync(BLOG).filter((f) => /\.mdx?$/.test(f)).map((f) => f.replace(/\.mdx?$/, "")) : [];
+// Retired posts 301 to the guide that replaced them (lib/retired-posts.ts). A link to one costs a redirect hop.
+const retiredPosts = new Map(
+  [...fs.readFileSync(path.join(ROOT, "lib", "retired-posts.ts"), "utf8").matchAll(/^\s*"([a-z0-9-]+)":\s*"([a-z0-9-]+)"/gm)].map((m) => [m[1], m[2]]),
+);
 const ALLOWED_COMPONENTS = ["AmazonCta", "ProductSpotlight", "Callout"];
 const BANNED = [
   /—/, // em dash
@@ -117,6 +121,7 @@ for (const file of files) {
     if (section === "blog" && a === "category" && blogCats.includes(b)) continue;
     if (section === "blog" && a && !b) {
       if (a === slug) warnings.push(`links to itself: ${l}`);
+      else if (retiredPosts.has(a) && !retiredPosts.has(slug)) errors.push(`links to a retired post that 301s to /blog/${retiredPosts.get(a)}: ${l}`);
       else if (!existingPosts.includes(a)) (strict ? errors : warnings).push(`blog link to a post that doesn't exist (yet): ${l}`);
       continue;
     }

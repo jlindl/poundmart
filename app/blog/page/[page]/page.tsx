@@ -20,7 +20,7 @@ export async function generateMetadata(props: PageProps<"/blog/page/[page]">): P
   const { totalPages } = blogPagination();
   if (!Number.isInteger(page) || page < 2 || page > totalPages) return { robots: { index: false } };
   const title = `Blog Archive: Page ${page} of ${totalPages}`;
-  const description = `Page ${page} of ${BLOG_TITLE}: older PoundMart guides on oral care, haircare, smart saving and family life, newest first.`;
+  const description = `Page ${page} of ${BLOG_TITLE}: older PoundMart guides on kids' toothpaste, brushing routines, curly hair care, saving on toiletries and family life, newest first.`;
   const path = blogPageHref(page);
   return {
     title,
