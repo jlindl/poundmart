@@ -38,6 +38,8 @@ export const retiredPosts: Record<string, string> = {
   "money-mistakes-in-the-toiletries-aisle-every-student-makes": "how-to-save-money-on-toiletries",
   "monthly-toiletries-shopping-list-for-travellers-who-fly-often": "travel-toiletries-checklist",
   "2-in-1-shampoo-bar-benefits-for-travellers-explained": "shampoo-bar-vs-liquid-shampoo",
+  // Never shown by Google since it went up (Oct 2026); the conditioner guide already covers co-washing.
+  "is-co-washing-good-for-curly-hair-an-honest-look": "what-does-conditioner-actually-do-for-curly-hair",
   "toothpaste-for-kids-who-hate-mint": "best-flavoured-toothpaste-for-kids",
   "is-whitening-toothpaste-safe-for-kids": "best-toothpaste-for-kids-uk-parents-can-actually-rely-on",
   "how-to-brush-a-toddlers-teeth-without-a-nightly-battle": "how-to-get-kids-to-brush-their-teeth",
